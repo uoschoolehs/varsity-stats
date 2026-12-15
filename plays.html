@@ -6,6 +6,13 @@
 <title>EHS Play Search</title>
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="icon" href="assets/logo.png" type="image/png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="EHS Stats">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <style>
   :root {
     --ink:#050b18; --panel:#0f1a2e; --panel-2:#16233b; --panel-3:#1e2d4a;
@@ -624,5 +631,6 @@ $('files').onchange = async e => {
   }
 })();
 </script>
+<script src="install.js" defer></script>
 </body>
 </html>

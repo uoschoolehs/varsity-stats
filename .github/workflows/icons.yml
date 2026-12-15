@@ -1,0 +1,25 @@
+# When assets/logo.svg (or logo.png) is pushed, rebuild the home-screen icons from it.
+name: Build app icons
+on:
+  push:
+    paths: ['assets/logo.svg', 'assets/logo.png']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  icons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq librsvg2-bin imagemagick
+      - name: Render icons (logo centred on the site's navy, 80% size; iOS needs opaque PNGs)
+        run: |
+          cd assets
+          if [ -f logo.svg ]; then rsvg-convert -a -w 1024 -h 1024 logo.svg -o /tmp/logo.png; else cp logo.png /tmp/logo.png; fi
+          for s in 512 192 180; do
+            out=icon-$s.png; [ $s = 180 ] && out=apple-touch-icon.png
+            convert -size ${s}x${s} xc:'#0f172a' \( /tmp/logo.png -resize $((s*80/100))x$((s*80/100)) \) -gravity center -composite $out
+          done
+      - run: |
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add assets/*.png; git diff --cached --quiet || (git commit -m "Rebuild app icons from logo" && git push)
