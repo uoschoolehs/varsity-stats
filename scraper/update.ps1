@@ -1,7 +1,14 @@
-# Scrapes Hudl and uploads to Firebase. Run by the "EHS Stats Update" scheduled task (see README).
+# Scrapes Hudl and uploads to Firebase. Run hidden by the "EHS Stats Update" task (install.bat sets it up).
 Set-Location $PSScriptRoot
-$cookieFile = Join-Path $PSScriptRoot 'hudl-cookie.txt'
-"`n=== $(Get-Date) ===" | Out-File update.log -Append
-if (-not (Test-Path $cookieFile)) { 'hudl-cookie.txt is missing' | Out-File update.log -Append; exit 1 }
-$env:HUDL_COOKIE = (Get-Content $cookieFile -Raw).Trim()
-node hudl-scrape.js 70786 3617996 ehs-2026-27 *>> update.log
+$log = Join-Path $PSScriptRoot 'update.log'
+"`n=== $(Get-Date) ===" | Out-File $log -Append
+
+# Cookie: read it straight from Zen; fall back to a pasted hudl-cookie.txt if that fails.
+$cookie = (& node --no-warnings get-cookie.js 2>> $log)
+if ($LASTEXITCODE -ne 0 -or -not $cookie) {
+  $file = Join-Path $PSScriptRoot 'hudl-cookie.txt'
+  if (Test-Path $file) { $cookie = (Get-Content $file -Raw).Trim(); 'Using hudl-cookie.txt' | Out-File $log -Append }
+  else { 'No cookie: open hudl.com in Zen and log in.' | Out-File $log -Append; exit 1 }
+}
+$env:HUDL_COOKIE = $cookie
+& node hudl-scrape.js 70786 3617996 ehs-2026-27 *>> $log

@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EHS Play Search</title>
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="assets/logo.png" type="image/png">
 <style>
   :root {
     --ink:#050b18; --panel:#0f1a2e; --panel-2:#16233b; --panel-3:#1e2d4a;
@@ -17,10 +19,21 @@
   ::-webkit-scrollbar { width:6px; height:6px; } ::-webkit-scrollbar-thumb { background:var(--line-strong); border-radius:3px; }
   header { display:flex; align-items:center; gap:16px; padding:14px 22px; border-bottom:1px solid var(--line); background:rgba(5,11,24,.6); backdrop-filter:blur(8px); position:sticky; top:0; z-index:10; }
   header a { color:var(--muted); text-decoration:none; font-size:13px; } header a:hover { color:var(--text); }
+  .logo { height:34px; width:auto; }
   h1 { font-size:18px; letter-spacing:1px; font-weight:800; } h1 span { background:var(--gold-grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
   #status { margin-left:auto; color:var(--muted); font-size:12px; }
   .layout { display:grid; grid-template-columns:320px 1fr; gap:18px; padding:18px 22px; max-width:1600px; margin:0 auto; }
   @media (max-width:900px) { .layout { grid-template-columns:1fr; } }
+  @media (max-width:700px) {
+    header { padding:10px 14px; gap:10px; flex-wrap:wrap; } #status { width:100%; margin-left:0; }
+    .layout { padding:12px; gap:12px; }
+    th:nth-child(5), td:nth-child(5), th:nth-child(6), td:nth-child(6), th:nth-child(10), td:nth-child(10),
+    th:nth-child(11), td:nth-child(11), th:nth-child(12), td:nth-child(12) { display:none; }
+    th, td { padding:7px 6px; font-size:12px; }
+    .stat { min-width:0; flex:1 1 30%; padding:8px 10px; } .stat b { font-size:18px; }
+    .bar .btn { padding:8px 11px; font-size:12px; }
+    .tablewrap { max-height:none; }
+  }
   aside { display:flex; flex-direction:column; gap:10px; }
   .group { background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
   .group > summary { list-style:none; cursor:pointer; padding:10px 14px; font-weight:700; font-size:12px; letter-spacing:1.2px; text-transform:uppercase; color:var(--muted); display:flex; justify-content:space-between; }
@@ -82,6 +95,10 @@
   .queue h3 { font-size:12px; letter-spacing:1.2px; text-transform:uppercase; color:var(--muted); padding:10px 12px; display:flex; gap:6px; align-items:center; }
   .queue h3 .seg { margin-left:auto; }
   .queue ol { list-style:none; overflow:auto; flex:1; }
+  .plbar { display:none; gap:4px; padding:0 12px 8px; align-items:center; } .plbar.show { display:flex; }
+  .plbar select { flex:1; min-width:0; background:var(--ink); color:var(--text); border:1px solid var(--line-strong); border-radius:8px; padding:5px 8px; font:inherit; font-size:12px; }
+  .plbar .x { background:var(--panel-2); border:1px solid var(--line-strong); color:var(--text); border-radius:7px; width:28px; height:28px; cursor:pointer; }
+  .plbar .x:hover { border-color:var(--gold); color:var(--gold-hi); }
   .queue li { display:flex; gap:8px; align-items:center; padding:6px 12px; border-top:1px solid var(--line); cursor:pointer; font-size:12px; }
   .queue li:hover { background:var(--panel-2); } .queue li.now { background:var(--gold-tint); }
   .queue li .n { color:var(--muted); width:20px; font-variant-numeric:tabular-nums; } .queue li .t { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -97,6 +114,7 @@
 <body>
 <header>
   <a href="index.html" id="back">← Stats</a>
+  <img class="logo" src="assets/logo.svg" alt="" onerror="var n=['assets/logo.png','assets/logo.jpg'][this.dataset.i|0];this.dataset.i=(this.dataset.i|0)+1;n?this.src=n:this.remove()">
   <h1>EHS <span>PLAY SEARCH</span></h1>
   <div id="status">Loading…</div>
 </header>
@@ -122,7 +140,8 @@
         </div>
       </div>
       <div class="queue">
-        <h3><span id="qTitle">Up next</span><span class="seg" id="qMode"><button data-m="results" class="on">Results</button><button data-m="playlist">My playlist</button></span></h3>
+        <h3><span id="qTitle">Up next</span><span class="seg" id="qMode"><button data-m="results" class="on">Results</button><button data-m="playlist">Playlists</button></span></h3>
+        <div class="plbar" id="plbar"><select id="plSel" aria-label="Playlist"></select><button class="x" id="plNew" title="New playlist">＋</button><button class="x" id="plRen" title="Rename">✎</button><button class="x" id="plDel" title="Delete playlist">🗑</button></div>
         <ol id="queue"></ol>
         <div class="qfoot" id="qfoot"></div>
       </div>
@@ -131,7 +150,7 @@
     <div class="bar">
       <button class="btn" id="playAll" disabled>▶ Play results</button>
       <button class="btn ghost" id="addSel" disabled>★ Add selected (<span id="selN">0</span>)</button>
-      <button class="btn ghost" id="playList">My playlist (<span id="plN">0</span>)</button>
+      <button class="btn ghost" id="playList">Playlists (<span id="plN">0</span>)</button>
       <button class="btn ghost" id="copy">Copy search link</button>
       <button class="btn ghost" id="reset">Clear filters</button>
     </div>
@@ -139,7 +158,7 @@
     <div class="tablewrap"><table>
       <thead><tr><th><input type="checkbox" id="selAll" aria-label="Select all results"></th><th></th><th>Game</th><th>Q</th><th title="Time in the game video">Video</th><th>Score</th><th>Team</th><th>Player</th><th>Play</th><th>Assist</th><th>Zone</th><th>Tags</th></tr></thead>
       <tbody id="rows"></tbody></table></div>
-    <p class="foot">Click a chip once to include it, again to exclude it, a third time to clear it. ▶ plays one clip. Tick plays (or the header box for all results) and press ★ Add selected to build a playlist, which plays as one continuous video and can be downloaded as an MP4. Playlists are saved in this browser.</p>
+    <p class="foot">Click a chip once to include it, again to exclude it, a third time to clear it. ▶ plays one clip. Tick plays (or the header box for all results) and press ★ Add selected to add them to the playlist picked under Playlists, which plays as one continuous video and can be downloaded as an MP4. Playlists are saved in this browser.</p>
   </main>
 </div>
 <script>
@@ -235,8 +254,27 @@ const LISTS = GROUPS.flatMap(g => g[1]);
 // Filter state: {key: {v: 1 (include) | -1 (exclude)}} plus ranges. Lives in the URL hash so searches can be shared.
 let state = { sel: {}, from: '', to: '', mMin: '', mMax: '', q: {} };
 const expanded = {};
-const read = () => { try { const s = JSON.parse(decodeURIComponent(location.hash.slice(1))); if (s && s.sel) state = { ...state, ...s }; } catch {} };
-const write = () => history.replaceState(null, '', '#' + encodeURIComponent(JSON.stringify(state)));
+// Filters stay out of the address bar (kept per tab in sessionStorage). "Copy search link" makes a short,
+// readable link like plays.html#player=Owen+Rock&type=shot&result=!miss (! = excluded).
+const openGroups = JSON.parse(sessionStorage.getItem('pf-open') || '{}');
+const RANGES = ['from', 'to', 'mMin', 'mMax'];
+function read() {
+  const h = location.hash.slice(1);
+  if (h && !h.startsWith('pl=')) {
+    for (const [k, v] of new URLSearchParams(h)) {
+      if (RANGES.includes(k)) state[k] = v;
+      else if (LISTS.some(l => l[0] === k)) (state.sel[k] ||= {})[v.replace(/^!/, '')] = v.startsWith('!') ? -1 : 1;
+    }
+    history.replaceState(null, '', location.pathname + location.search);
+  } else try { const s = JSON.parse(sessionStorage.getItem('pf-state-' + SEASON)); if (s && s.sel) state = { ...state, ...s }; } catch {}
+}
+const write = () => sessionStorage.setItem('pf-state-' + SEASON, JSON.stringify(state));
+function shareLink() {
+  const q = new URLSearchParams();
+  for (const [k, sel] of Object.entries(state.sel)) for (const [v, n] of Object.entries(sel)) q.append(k, (n === -1 ? '!' : '') + v);
+  for (const k of RANGES) if (state[k] !== '') q.append(k, state[k]);
+  return location.href.split('#')[0] + (q.toString() ? '#' + q : '');
+}
 
 function passList([key, , get, , multi], p) {
   const sel = state.sel[key]; if (!sel) return true;
@@ -253,7 +291,8 @@ function buildSidebar() {
   const aside = $('filters');
   aside.querySelectorAll('.group:not(#fallback)').forEach(e => e.remove());
   GROUPS.forEach(([name, lists, open], gi) => {
-    const d = document.createElement('details'); d.className = 'group'; d.open = open;
+    const d = document.createElement('details'); d.className = 'group'; d.open = !!openGroups[name];
+    d.ontoggle = () => { openGroups[name] = d.open; sessionStorage.setItem('pf-open', JSON.stringify(openGroups)); };
     d.innerHTML = `<summary>${name}<span class="n" id="gn${gi}"></span></summary><div class="gbody"></div>`;
     const body = d.querySelector('.gbody');
     if (name === 'Game') body.insertAdjacentHTML('beforeend', `<div class="field"><div class="lbl">Dates</div><div class="row2">
@@ -324,7 +363,7 @@ function update() {
   $('playAll').disabled = !current.length;
   $('rows').innerHTML = current.length ? current.slice(0, 1500).map((p, i) => `<tr data-mark="${esc(p.markId)}" class="${p.markId === nowMark ? 'now' : ''}">
     <td><input type="checkbox" data-sel="${i}" ${selected.has(p.markId) ? 'checked' : ''} aria-label="Select this play"></td>
-    <td><button class="play" data-i="${i}" aria-label="Play this clip">▶</button>${myList.includes(p.markId) ? ' <span class="us" title="In your playlist">★</span>' : ''}</td>
+    <td><button class="play" data-i="${i}" aria-label="Play this clip">▶</button>${myList.includes(p.markId) ? ' <span class="us" title="In this playlist">★</span>' : ''}</td>
     <td>${esc(gameName(p.ts))}</td><td>${qName(p.period)}</td><td>${mmss(p.videoStartMs)}</td><td>${p.scoreTxt}</td>
     <td class="${p.side === 'us' ? 'us' : ''}">${p.side === 'us' ? 'EHS' : 'OPP'}</td>
     <td>${p.jersey ? '#' + esc(p.jersey) + ' ' : ''}${esc(p.player)}</td><td class="${p.result || ''}">${esc(p.label)}</td>
@@ -339,7 +378,7 @@ $('rows').onclick = e => {
   if (si != null) { const id = current[si].markId; e.target.checked ? selected.add(id) : selected.delete(id); drawSel(); }
 };
 $('reset').onclick = () => { state = { sel: {}, from: '', to: '', mMin: '', mMax: '', q: {} }; buildSidebar(); update(); };
-$('copy').onclick = async () => { await navigator.clipboard.writeText(location.href); $('copy').textContent = 'Copied ✓'; setTimeout(() => $('copy').textContent = 'Copy search link', 1500); };
+$('copy').onclick = async () => { await navigator.clipboard.writeText(shareLink()); $('copy').textContent = 'Copied ✓'; setTimeout(() => $('copy').textContent = 'Copy search link', 1500); };
 
 // ---- On-site player ----
 // Video streams from Hudl's own CDN (unsigned HLS). Each play becomes its own clip by building an HLS
@@ -347,10 +386,27 @@ $('copy').onclick = async () => { await navigator.clipboard.writeText(location.h
 // every clip's segments back to back, so it plays (and downloads) as one continuous video.
 let videos = {}, queue = [], qi = -1, nowMark = null, mode = 'results', rate = 1, hls = null, stitch = null;
 let angle = localStorage.getItem('pf-angle') || 'Tactical', quality = +(localStorage.getItem('pf-q') || 720);
-let myList = JSON.parse(localStorage.getItem('pf-list-' + SEASON) || '[]');
+// Playlists live in this browser (localStorage), so they survive refreshes and restarts. Copy link moves one to another device.
+const PLKEY = 'pf-playlists-' + SEASON;
+let pls = JSON.parse(localStorage.getItem(PLKEY) || 'null')
+  || { active: 'My playlist', lists: { 'My playlist': JSON.parse(localStorage.getItem('pf-list-' + SEASON) || '[]') } }; // migrates the old single list
+let myList = pls.lists[pls.active] || [];
 const selected = new Set();
 const V = $('video'), canMSE = () => window.Hls && Hls.isSupported();
-const saveList = () => { localStorage.setItem('pf-list-' + SEASON, JSON.stringify(myList)); $('plN').textContent = myList.length; };
+function saveList() {
+  pls.lists[pls.active] = myList; localStorage.setItem(PLKEY, JSON.stringify(pls));
+  $('plN').textContent = Object.keys(pls.lists).length;
+  $('plSel').innerHTML = Object.entries(pls.lists).map(([n, l]) => `<option value="${esc(n)}" ${n === pls.active ? 'selected' : ''}>${esc(n)} (${l.length})</option>`).join('');
+  $('addSel').title = 'Add to ' + pls.active;
+}
+const usePl = n => { pls.active = n; myList = pls.lists[n]; saveList(); setMode('playlist'); update(); };
+const freeName = n => { let x = n, i = 2; while (pls.lists[x]) x = `${n} (${i++})`; return x; };
+$('plSel').onchange = e => usePl(e.target.value);
+$('plNew').onclick = () => { const n = (prompt('New playlist name:', 'Playlist ' + (Object.keys(pls.lists).length + 1)) || '').trim(); if (!n) return; const f = freeName(n); pls.lists[f] = []; usePl(f); };
+$('plRen').onclick = () => { const n = (prompt('Rename playlist:', pls.active) || '').trim(); if (!n || n === pls.active) return; const f = freeName(n);
+  pls.lists[f] = myList; delete pls.lists[pls.active]; usePl(f); };
+$('plDel').onclick = () => { if (!confirm(`Delete "${pls.active}"?`)) return; delete pls.lists[pls.active];
+  if (!Object.keys(pls.lists).length) pls.lists['My playlist'] = []; usePl(Object.keys(pls.lists)[0]); };
 const clipTitle = p => `${p.label} – ${p.jersey ? '#' + p.jersey + ' ' : ''}${p.player || (p.side === 'us' ? 'EHS' : 'Opponent')}`;
 const clipSub = p => `${gameName(p.ts)} · ${qName(p.period)} · ${p.scoreTxt}`;
 function drawSel() {
@@ -359,7 +415,7 @@ function drawSel() {
   $('selAll').checked = !!all; $('selAll').indeterminate = !all && current.some(p => selected.has(p.markId));
 }
 $('selAll').onchange = e => { current.forEach(p => e.target.checked ? selected.add(p.markId) : selected.delete(p.markId)); update(); };
-$('addSel').onclick = () => { current.filter(p => selected.has(p.markId)).forEach(p => myList.includes(p.markId) || myList.push(p.markId)); selected.clear(); saveList(); update(); setMode('playlist'); $('player').classList.add('show'); };
+$('addSel').onclick = () => { if (!pls.lists[pls.active]) usePl(Object.keys(pls.lists)[0]); current.filter(p => selected.has(p.markId)).forEach(p => myList.includes(p.markId) || myList.push(p.markId)); selected.clear(); saveList(); update(); setMode('playlist'); $('player').classList.add('show'); };
 
 const streamOf = p => { const s = videos[p.eventId] || []; return s.find(x => x.name === angle) || s[0]; };
 const cache = {};
@@ -486,6 +542,7 @@ function setMode(m) {
   queue = m === 'playlist' ? myList.map(id => marks.get(id)).filter(Boolean) : current;
   qi = queue.findIndex(p => p.markId === nowMark);
   document.querySelectorAll('#qMode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('plbar').classList.toggle('show', m === 'playlist');
   drawQueue();
 }
 function drawQueue() {
@@ -517,7 +574,8 @@ $('qfoot').onclick = async e => {
   if (id === 'plPlay' || id === 'resPlay') playList(queue, 0);
   if (id === 'plDl') download(queue, 'EHS playlist');
   if (id === 'plClear') { myList = []; saveList(); setMode('playlist'); update(); }
-  if (id === 'plShare') { await navigator.clipboard.writeText(location.href.split('#')[0] + '#pl=' + myList.join(',')); e.target.textContent = 'Copied ✓'; }
+  // Short share link: playlist name + the last 8 characters of each play's id.
+  if (id === 'plShare') { await navigator.clipboard.writeText(location.href.split('#')[0] + '#pl=' + encodeURIComponent(pls.active) + '~' + myList.map(x => x.slice(-8)).join('.')); e.target.textContent = 'Copied ✓'; }
 };
 $('qMode').onclick = e => { const m = e.target.dataset?.m; if (m) setMode(m); };
 const rebuild = () => { if (!stitch) return; const list = stitch.clips.map(c => c.p), c = stitch.clips[curClip], into = c ? V.currentTime - c.off - c.pad : 0;
@@ -532,8 +590,13 @@ $('playList').onclick = () => { setMode('playlist'); $('player').classList.add('
 
 function start(byGame, gameLogs, source, vids) {
   games = gameLogs || {}; plays = prepare(byGame); videos = vids || {};
-  const shared = location.hash.match(/^#pl=([0-9a-f,]+)$/); // a shared playlist link
-  if (shared) { shared[1].split(',').forEach(id => myList.includes(id) || myList.push(id)); saveList(); history.replaceState(null, '', location.pathname + location.search); }
+  const shared = location.hash.match(/^#pl=([^~]*)~([0-9a-f.]+)$/); // a shared playlist link
+  if (shared) {
+    const ids = shared[2].split('.').map(t => plays.find(p => p.markId.endsWith(t))?.markId).filter(Boolean);
+    const name = freeName(decodeURIComponent(shared[1]) || 'Shared playlist');
+    pls.lists[name] = ids; pls.active = name; myList = ids;
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   saveList();
   $('fallback').style.display = 'none';
   read(); buildSidebar(); update();
