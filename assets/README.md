@@ -8,4 +8,4 @@ The same file is used as the browser tab icon.
 
 ## Home-screen icon
 When you push `logo.svg` (or `logo.png`), a GitHub Action (Build app icons) turns it into
-`icon-192.png`, `icon-512.png` and `apple-touch-icon.png`, centered on navy. Until then, a gold "EHS" placeholder is used.
+`icon-192.png`, `icon-512.png` and `apple-touch-icon.png`, centered on navy. They are already built from the current logo.
