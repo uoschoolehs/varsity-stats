@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EHS Play Search</title>
+<style>
+  :root {
+    --ink:#050b18; --panel:#0f1a2e; --panel-2:#16233b; --panel-3:#1e2d4a;
+    --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.18);
+    --text:#ECEDEF; --muted:#8f9bb0; --gold:#e2b74a; --gold-tint:rgba(226,183,74,.16); --gold-grad:linear-gradient(135deg,#e2b74a 0%,#d4a73a 100%);
+    --navy:#0C3970; --red:#ef6b6b; --green:#5bd18a; --ease:cubic-bezier(.2,.8,.2,1);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; color:var(--text);
+         background:radial-gradient(circle at top,#1e293b 0%,var(--ink) 100%) fixed; min-height:100vh; }
+  ::-webkit-scrollbar { width:6px; height:6px; } ::-webkit-scrollbar-thumb { background:var(--line-strong); border-radius:3px; }
+  header { display:flex; align-items:center; gap:16px; padding:14px 22px; border-bottom:1px solid var(--line); background:rgba(5,11,24,.6); backdrop-filter:blur(8px); position:sticky; top:0; z-index:10; }
+  header a { color:var(--muted); text-decoration:none; font-size:13px; } header a:hover { color:var(--text); }
+  h1 { font-size:18px; letter-spacing:1px; font-weight:800; } h1 span { color:var(--gold); }
+  #status { margin-left:auto; color:var(--muted); font-size:12px; }
+  .layout { display:grid; grid-template-columns:320px 1fr; gap:18px; padding:18px 22px; max-width:1600px; margin:0 auto; }
+  @media (max-width:900px) { .layout { grid-template-columns:1fr; } }
+  aside { display:flex; flex-direction:column; gap:10px; }
+  .group { background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .group > summary { list-style:none; cursor:pointer; padding:10px 14px; font-weight:700; font-size:12px; letter-spacing:1.2px; text-transform:uppercase; color:var(--muted); display:flex; justify-content:space-between; }
+  .group > summary::after { content:'▾'; transition:transform .2s var(--ease); } .group:not([open]) > summary::after { transform:rotate(-90deg); }
+  .group > summary .n { color:var(--gold); margin-left:auto; margin-right:8px; }
+  .gbody { padding:2px 14px 12px; display:flex; flex-direction:column; gap:12px; }
+  .field > .lbl { font-size:12px; color:var(--muted); margin-bottom:5px; display:flex; justify-content:space-between; }
+  .field > .lbl small { font-size:11px; opacity:.8; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; }
+  .chip { border:1px solid var(--line-strong); background:var(--panel-2); color:var(--text); border-radius:999px; padding:3px 10px; font:inherit; font-size:12px; cursor:pointer; display:inline-flex; gap:6px; align-items:center; transition:all .15s var(--ease); }
+  .chip:hover { background:var(--panel-3); border-color:rgba(255,255,255,.32); }
+  .chip:active { scale:.95; }
+  .chip .c { color:var(--muted); font-size:11px; font-variant-numeric:tabular-nums; }
+  .chip.inc { background:var(--gold-tint); border-color:var(--gold); box-shadow:0 0 10px -3px rgba(226,183,74,.6); }
+  .chip.inc::before { content:'✓'; color:var(--gold); font-weight:700; }
+  .chip.exc { background:rgba(239,107,107,.12); border-color:var(--red); text-decoration:line-through; text-decoration-color:var(--red); }
+  .chip.exc::before { content:'✕'; color:var(--red); font-weight:700; }
+  .chip.zero:not(.inc):not(.exc) { opacity:.35; }
+  .chip:focus-visible, button:focus-visible, input:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  .more { background:none; border:0; color:var(--muted); font-size:12px; cursor:pointer; padding:2px 4px; }
+  .more:hover { color:var(--text); }
+  input[type=search], input[type=date], input[type=number] { width:100%; background:var(--ink); border:1px solid var(--line-strong); color:var(--text); border-radius:8px; padding:6px 9px; font:inherit; font-size:12px; color-scheme:dark; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .hint { color:var(--muted); font-size:11px; }
+  main { min-width:0; }
+  .summary { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
+  .stat { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px 14px; min-width:110px; }
+  .stat b { display:block; font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .stat span { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:1px; }
+  .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .btn { background:var(--gold-grad); color:#050b18; border:0; border-radius:8px; padding:9px 16px; font-weight:700; cursor:pointer; font-size:13px; }
+  .btn:disabled { opacity:.4; cursor:default; }
+  .btn.ghost { background:transparent; color:var(--text); border:1px solid var(--line-strong); font-weight:500; }
+  #active { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px; }
+  #active .chip { font-size:11px; }
+  .tablewrap { background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:auto; max-height:calc(100vh - 290px); }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); white-space:nowrap; font-size:13px; }
+  th { position:sticky; top:0; background:var(--panel-2); color:var(--muted); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.8px; z-index:1; }
+  tbody tr:hover td { background:var(--panel-2); }
+  td.tags { color:var(--muted); font-size:12px; white-space:normal; min-width:230px; }
+  .us { color:var(--gold); font-weight:600; } .make { color:var(--green); } .miss { color:var(--red); }
+  .play, .add { width:30px; height:26px; border-radius:7px; border:0; background:var(--gold-grad); color:#050b18; cursor:pointer; font-size:11px; }
+  .add { background:var(--panel-3); color:var(--text); margin-left:4px; } .add.on { background:var(--gold-tint); color:var(--gold); }
+  tr.now td { background:rgba(226,183,74,.08); }
+  .player { display:none; grid-template-columns:minmax(0,1fr) 300px; gap:12px; margin-bottom:14px; }
+  .player.show { display:grid; } @media (max-width:1200px) { .player { grid-template-columns:1fr; } }
+  .stage { background:#000; border-radius:12px; overflow:hidden; border:1px solid var(--line); }
+  .stage video { width:100%; display:block; aspect-ratio:16/9; background:#000; }
+  .pbar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; padding:8px 10px; background:var(--panel); }
+  .pbar .title { font-weight:600; margin-right:auto; font-size:13px; } .pbar .sub { color:var(--muted); font-size:12px; }
+  .seg { display:inline-flex; border:1px solid var(--line-strong); border-radius:8px; overflow:hidden; }
+  .seg button { background:transparent; border:0; color:var(--muted); padding:5px 9px; font:inherit; font-size:12px; cursor:pointer; }
+  .seg button.on { background:var(--gold-tint); color:var(--gold); }
+  .queue { background:var(--panel); border:1px solid var(--line); border-radius:12px; display:flex; flex-direction:column; max-height:min(60vh,560px); }
+  .queue h3 { font-size:12px; letter-spacing:1.2px; text-transform:uppercase; color:var(--muted); padding:10px 12px; display:flex; gap:6px; align-items:center; }
+  .queue h3 .seg { margin-left:auto; }
+  .queue ol { list-style:none; overflow:auto; flex:1; }
+  .queue li { display:flex; gap:8px; align-items:center; padding:6px 12px; border-top:1px solid var(--line); cursor:pointer; font-size:12px; }
+  .queue li:hover { background:var(--panel-2); } .queue li.now { background:var(--gold-tint); }
+  .queue li .n { color:var(--muted); width:20px; font-variant-numeric:tabular-nums; } .queue li .t { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .queue li .x { background:none; border:0; color:var(--muted); cursor:pointer; font-size:14px; } .queue li .x:hover { color:var(--red); }
+  .qfoot { display:flex; gap:6px; padding:8px 12px; border-top:1px solid var(--line); flex-wrap:wrap; }
+  .qfoot .btn { padding:6px 10px; font-size:12px; }
+  .empty { padding:40px; text-align:center; color:var(--muted); }
+  #fallback { display:none; padding:14px; }
+  .foot { color:var(--muted); font-size:11px; margin-top:10px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.7.5/dist/hls.min.js" defer></script>
+</head>
+<body>
+<header>
+  <a href="index.html" id="back">← Stats</a>
+  <h1>EHS <span>PLAY SEARCH</span></h1>
+  <div id="status">Loading…</div>
+</header>
+<div class="layout">
+  <aside id="filters">
+    <div class="group" id="fallback">Couldn't load plays from the database. Load the <code>hudl-out</code> files instead (plays, team and videos):<br><br>
+      <input type="file" id="files" multiple accept=".json"></div>
+  </aside>
+  <main>
+    <section class="player" id="player" aria-label="Video player">
+      <div class="stage">
+        <video id="video" controls playsinline></video>
+        <div class="pbar">
+          <div><div class="title" id="nowTitle"></div><div class="sub" id="nowSub"></div></div>
+          <span style="margin-left:auto"></span>
+          <button class="btn ghost" id="prev" aria-label="Previous clip">⏮</button>
+          <button class="btn ghost" id="next" aria-label="Next clip">⏭</button>
+          <span class="seg" id="angles" aria-label="Camera angle"></span>
+          <span class="seg" id="speeds" aria-label="Speed"><button data-r="0.5">½×</button><button data-r="1" class="on">1×</button><button data-r="2">2×</button></span>
+          <span class="seg" id="quals" aria-label="Quality"><button data-h="540">540p</button><button data-h="720">720p</button><button data-h="1080">1080p</button></span>
+          <button class="btn ghost" id="dlNow" title="Download what's playing">⬇</button>
+          <button class="btn ghost" id="closePlayer" aria-label="Close player">✕</button>
+        </div>
+      </div>
+      <div class="queue">
+        <h3><span id="qTitle">Up next</span><span class="seg" id="qMode"><button data-m="results" class="on">Results</button><button data-m="playlist">My playlist</button></span></h3>
+        <ol id="queue"></ol>
+        <div class="qfoot" id="qfoot"></div>
+      </div>
+    </section>
+    <div class="summary" id="summary"></div>
+    <div class="bar">
+      <button class="btn" id="playAll" disabled>▶ Play results</button>
+      <button class="btn ghost" id="addSel" disabled>★ Add selected (<span id="selN">0</span>)</button>
+      <button class="btn ghost" id="playList">My playlist (<span id="plN">0</span>)</button>
+      <button class="btn ghost" id="openAll" disabled>Open in Hudl</button>
+      <button class="btn ghost" id="copy">Copy search link</button>
+      <button class="btn ghost" id="reset">Clear filters</button>
+      <span class="hint" id="count"></span>
+    </div>
+    <div id="active"></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th><input type="checkbox" id="selAll" aria-label="Select all results"></th><th></th><th>Game</th><th>Q</th><th title="Time in the game video">Video</th><th>Score</th><th>Team</th><th>Player</th><th>Play</th><th>Assist</th><th>Zone</th><th>Tags</th></tr></thead>
+      <tbody id="rows"></tbody></table></div>
+    <p class="foot">Click a chip once to include it, again to exclude it, a third time to clear it. ▶ plays one clip. Tick plays (or the header box for all results) and press ★ Add selected to build a playlist, which plays as one continuous video and can be downloaded (.ts, opens in VLC or the Windows Movies app). Playlists are saved in this browser. "Open in Hudl" needs the Hudl Play Finder helper userscript.</p>
+  </main>
+</div>
+<script>
+const DB = 'https://ehs-jv-stats-default-rtdb.firebaseio.com';
+const SEASON = new URLSearchParams(location.search).get('season') || 'ehs-2026-27';
+const TEAM_ID = '70786';
+const MAX_CLIPS = 150; // shortcut: Hudl's per-playlist limit is unknown (47 tested fine); raise if it holds up
+const SHOW = 10;       // chips shown per list before "show more"
+document.getElementById('back').href = 'index.html?season=' + SEASON;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pretty = s => s == null ? '' : String(s).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase());
+const mmss = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const qName = v => v > 4 ? 'OT' + (v - 4) : 'Q' + v;
+const ZONES = { leftCorner: 'Left corner 3', rightCorner: 'Right corner 3', leftWing: 'Left wing 3', rightWing: 'Right wing 3', topOfKey: 'Top of key 3',
+  leftElbow: 'Left elbow', rightElbow: 'Right elbow', topOfLane: 'Top of lane', leftHighPaint: 'Left high paint', rightHighPaint: 'Right high paint',
+  leftShortCorner: 'Left short corner', rightShortCorner: 'Right short corner', leftRim: 'Left rim', rightRim: 'Right rim' };
+const POSS = { dreb: 'Defensive rebound', oreb: 'Offensive rebound', to: 'Turnover / steal', make: 'After a made basket', inbound: 'Inbound', tip: 'Opening tip', unknown: 'Unknown' };
+
+let games = {}, plays = [];
+const gameName = ts => { const g = games[ts]; if (!g) return ts; const d = new Date(g.date || +ts);
+  return (g.isHome ? 'vs ' : '@ ') + (g.opponent || '?').replace(/ High School$/, '') + ' ' + (d.getMonth() + 1) + '/' + d.getDate(); };
+const resultOf = g => { const [a, b] = String(g?.score || '').split('-').map(Number); return isNaN(a) || isNaN(b) ? null : a > b ? 'W' : a < b ? 'L' : 'T'; };
+
+function label(p) {
+  if (p.type === 'shot') return (p.sub === 'threePoint' ? '3PT' : '2PT') + (p.result ? ' ' + p.result : '');
+  if (p.type === 'freeThrow') return 'FT' + (p.result ? ' ' + p.result : '');
+  if (p.type === 'rebound') return (p.reboundSide === 'offense' ? 'Off' : p.reboundSide === 'defense' ? 'Def' : '') + ' rebound';
+  return pretty(p.type) + (p.sub ? ' · ' + pretty(p.sub) : '');
+}
+
+// One pass per game: who's on the floor, running score, points on the play.
+function prepare(byGame) {
+  const out = [];
+  for (const [ts, list] of Object.entries(byGame || {})) {
+    const g = games[ts] || {}, roster = { ...(g.players || {}), ...(g.opponentPlayers || {}) };
+    const floor = { us: new Set(), opp: new Set() }, score = { us: 0, opp: 0 };
+    for (const p of list || []) {
+      if (p.type === 'substitution') {
+        (p.lineupOut || []).forEach(n => floor[p.side]?.delete(n));
+        (p.lineupIn || []).forEach(n => floor[p.side]?.add(n));
+        continue;
+      }
+      if (p.videoStartMs == null || !p.side) continue;
+      const pts = p.pts ?? (p.result === 'make' ? (p.type === 'shot' ? (p.sub === 'threePoint' ? 3 : 2) : p.type === 'freeThrow' ? 1 : 0) : 0);
+      const margin = score.us - score.opp; // EHS lead before the play
+      score[p.side] += pts;
+      const onFloor = [...floor.us, ...floor.opp];
+      out.push({ ...p, ts, pts, margin, scoreTxt: `${score.us}-${score.opp}`, label: label(p),
+        jersey: roster[p.player]?.jersey, onFloor, mentioned: [p.player, p.assist, ...(p.lineupIn || []), ...(p.lineupOut || [])].filter(Boolean),
+        home: g.isHome ? 'Home' : 'Away', wl: resultOf(g), gameType: g.gameType || (g.scrimmage ? 'Scrimmage' : 'RegularSeason'),
+        date: (g.date || new Date(+ts).toISOString()).slice(0, 10) });
+    }
+  }
+  return out;
+}
+
+// Each chip list: key, label, getter, formatter, multi (the play can have several values: include = all of, exclude = none of).
+const GROUPS = [
+  ['Game', [
+    ['game', 'Game', p => p.ts, gameName],
+    ['home', 'Home / away', p => p.home],
+    ['wl', 'Game result', p => p.wl, v => ({ W: 'Win', L: 'Loss', T: 'Tie' }[v])],
+    ['gameType', 'Game type', p => p.gameType, pretty],
+    ['period', 'Quarter', p => p.period, qName],
+  ], true],
+  ['Players', [
+    ['side', 'Team', p => p.side, v => v === 'us' ? 'EHS' : 'Opponent'],
+    ['player', 'Player', p => p.player, null, false, true],
+    ['assist', 'Assisted by', p => p.assist, null, false, true],
+    ['assisted', 'Assisted', p => p.type === 'shot' && p.result === 'make' ? (p.assist ? 'Yes' : 'No') : null],
+    ['mentioned', 'Involved in the play', p => p.mentioned, null, true, true],
+    ['onFloor', 'On the floor', p => p.onFloor, null, true, true],
+  ], true],
+  ['Play', [
+    ['label', 'Play', p => p.label],
+    ['type', 'Category', p => p.type, pretty],
+    ['sub', 'Detail', p => p.sub, pretty],
+    ['result', 'Result', p => p.result, pretty],
+    ['zone', 'Court zone', p => p.zone, v => ZONES[v] || pretty(v)],
+    ['tags', 'Shot tags', p => p.shotType || [], pretty, true],
+    ['pts', 'Points on the play', p => p.pts || null, v => v + ' pt' + (v > 1 ? 's' : '')],
+  ], true],
+  ['Situation', [
+    ['possession', 'Possession started from', p => p.possession, v => POSS[v] || pretty(v)],
+    ['secondChance', 'Second chance', p => p.secondChance == null ? null : p.secondChance ? 'Yes' : 'No'],
+    ['transition', 'Transition', p => p.transition == null ? null : p.transition ? 'Yes' : 'No'],
+    ['inbound', 'After an inbound play', p => p.inbound],
+    ['close', 'Close game, Q4 or OT', p => p.period >= 4 && Math.abs(p.margin) <= 5 ? 'Within 5' : null],
+  ], true],
+];
+const LISTS = GROUPS.flatMap(g => g[1]);
+
+// Filter state: {key: {v: 1 (include) | -1 (exclude)}} plus ranges. Lives in the URL hash so searches can be shared.
+let state = { sel: {}, from: '', to: '', mMin: '', mMax: '', q: {} };
+const expanded = {};
+const read = () => { try { const s = JSON.parse(decodeURIComponent(location.hash.slice(1))); if (s && s.sel) state = { ...state, ...s }; } catch {} };
+const write = () => history.replaceState(null, '', '#' + encodeURIComponent(JSON.stringify(state)));
+
+function passList([key, , get, , multi], p) {
+  const sel = state.sel[key]; if (!sel) return true;
+  const inc = Object.keys(sel).filter(v => sel[v] === 1), exc = Object.keys(sel).filter(v => sel[v] === -1);
+  if (multi) { const have = get(p).map(String); return inc.every(v => have.includes(v)) && !exc.some(v => have.includes(v)); }
+  const v = get(p); const s = v == null ? null : String(v);
+  return (!inc.length || inc.includes(s)) && !exc.includes(s);
+}
+const passRanges = p => (!state.from || p.date >= state.from) && (!state.to || p.date <= state.to)
+  && (state.mMin === '' || p.margin >= +state.mMin) && (state.mMax === '' || p.margin <= +state.mMax);
+const filtered = skip => plays.filter(p => passRanges(p) && LISTS.every(l => l === skip || passList(l, p)));
+
+function buildSidebar() {
+  const aside = $('filters');
+  aside.querySelectorAll('.group:not(#fallback)').forEach(e => e.remove());
+  GROUPS.forEach(([name, lists, open], gi) => {
+    const d = document.createElement('details'); d.className = 'group'; d.open = open;
+    d.innerHTML = `<summary>${name}<span class="n" id="gn${gi}"></span></summary><div class="gbody"></div>`;
+    const body = d.querySelector('.gbody');
+    if (name === 'Game') body.insertAdjacentHTML('beforeend', `<div class="field"><div class="lbl">Dates</div><div class="row2">
+      <input type="date" id="from" aria-label="From date"><input type="date" id="to" aria-label="To date"></div></div>`);
+    lists.forEach(([key, title, , , multi, searchable]) => body.insertAdjacentHTML('beforeend',
+      `<div class="field"><div class="lbl">${title}${multi ? '<small>✓ all of · ✕ none of</small>' : ''}</div>
+       ${searchable ? `<input type="search" data-q="${key}" placeholder="Search ${title.toLowerCase()}…" style="margin-bottom:6px">` : ''}
+       <div class="chips" id="c_${key}"></div></div>`));
+    if (name === 'Situation') body.insertAdjacentHTML('beforeend', `<div class="field"><div class="lbl">EHS lead before the play<small>negative = trailing</small></div><div class="row2">
+      <input type="number" id="mMin" placeholder="min" aria-label="Minimum EHS lead"><input type="number" id="mMax" placeholder="max" aria-label="Maximum EHS lead"></div></div>`);
+    aside.append(d);
+  });
+  for (const id of ['from', 'to', 'mMin', 'mMax']) { $(id).value = state[id]; $(id).oninput = e => { state[id] = e.target.value; update(); }; }
+  aside.querySelectorAll('[data-q]').forEach(i => { i.value = state.q[i.dataset.q] || ''; i.oninput = () => { state.q[i.dataset.q] = i.value; drawChips(); }; });
+}
+
+function drawChips() {
+  for (const l of LISTS) {
+    const [key, , get, fmt] = l;
+    const pool = filtered(l), counts = new Map(), all = new Set();
+    for (const p of plays) [].concat(get(p)).forEach(v => v != null && all.add(v));
+    for (const p of pool) [].concat(get(p)).forEach(v => v != null && counts.set(v, (counts.get(v) || 0) + 1));
+    const sel = state.sel[key] || {}, q = (state.q[key] || '').toLowerCase();
+    let vals = [...all].sort((a, b) => (sel[b] ? 1 : 0) - (sel[a] ? 1 : 0) || (counts.get(b) || 0) - (counts.get(a) || 0) || String(a).localeCompare(String(b)));
+    if (['period', 'game', 'pts'].includes(key)) vals.sort((a, b) => (+a) - (+b));
+    if (q) vals = vals.filter(v => String(fmt ? fmt(v) : v).toLowerCase().includes(q));
+    const shown = expanded[key] || q ? vals : vals.slice(0, SHOW);
+    const box = $('c_' + key); if (!box) continue;
+    box.closest('.field').style.display = all.size ? '' : 'none'; // hide lists the data doesn't have yet
+    box.innerHTML = shown.map(v => { const s = sel[v], n = counts.get(v) || 0, t = fmt ? fmt(v) : v;
+      return `<button class="chip ${s === 1 ? 'inc' : s === -1 ? 'exc' : ''} ${n ? '' : 'zero'}" data-k="${esc(key)}" data-v="${esc(v)}"
+        aria-label="${esc(t)}: ${s === 1 ? 'included' : s === -1 ? 'excluded' : 'off'}, ${n} plays">${esc(t)}<span class="c">${n}</span></button>`; }).join('')
+      + (vals.length > SHOW && !q ? `<button class="more" data-more="${key}">${expanded[key] ? 'Show less' : `+${vals.length - SHOW} more`}</button>` : '');
+  }
+  GROUPS.forEach(([, lists], gi) => { const n = lists.reduce((s, [k]) => s + Object.keys(state.sel[k] || {}).length, 0); $('gn' + gi).textContent = n || ''; });
+}
+
+$('filters').addEventListener('click', e => {
+  const m = e.target.closest('[data-more]'); if (m) { expanded[m.dataset.more] = !expanded[m.dataset.more]; drawChips(); return; }
+  const c = e.target.closest('.chip[data-k]'); if (!c) return;
+  const { k, v } = c.dataset, sel = (state.sel[k] ||= {});
+  sel[v] = sel[v] === 1 ? -1 : sel[v] === -1 ? undefined : 1;
+  if (sel[v] === undefined) delete sel[v];
+  if (!Object.keys(sel).length) delete state.sel[k];
+  update();
+});
+$('active').addEventListener('click', e => { const c = e.target.closest('.chip[data-k]'); if (!c) return;
+  const { k, v } = c.dataset; if (state.sel[k]) { delete state.sel[k][v]; if (!Object.keys(state.sel[k]).length) delete state.sel[k]; }
+  else state[k] = ''; buildSidebar(); update(); });
+
+let current = [];
+function update() {
+  write(); drawChips();
+  current = filtered();
+  if (mode === 'results') { queue = current; if ($('player').classList.contains('show')) drawQueue(); }
+  const shots = current.filter(p => p.type === 'shot'), fgm = shots.filter(p => p.result === 'make').length;
+  const t3 = shots.filter(p => p.sub === 'threePoint'), ft = current.filter(p => p.type === 'freeThrow');
+  const pct = (m, a) => a ? Math.round(m / a * 100) + '%' : '–';
+  $('summary').innerHTML = [[current.length, 'Plays'], [current.reduce((s, p) => s + p.pts, 0), 'Points'],
+    [`${fgm}/${shots.length}`, 'FG · ' + pct(fgm, shots.length)], [`${t3.filter(p => p.result === 'make').length}/${t3.length}`, '3PT · ' + pct(t3.filter(p => p.result === 'make').length, t3.length)],
+    [`${ft.filter(p => p.result === 'make').length}/${ft.length}`, 'FT · ' + pct(ft.filter(p => p.result === 'make').length, ft.length)],
+    [new Set(current.map(p => p.ts)).size, 'Games']].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+  $('count').textContent = current.length > MAX_CLIPS ? `Hudl gets the first ${MAX_CLIPS} clips` : '';
+  $('openAll').disabled = !current.length;
+  const act = [];
+  for (const [key, title, , fmt] of LISTS) for (const [v, s] of Object.entries(state.sel[key] || {}))
+    act.push(`<button class="chip ${s === 1 ? 'inc' : 'exc'}" data-k="${key}" data-v="${esc(v)}" title="Remove">${esc(title)}: ${esc(fmt ? fmt(isNaN(v) ? v : +v) : v)} ×</button>`);
+  for (const [k, t] of [['from', 'From'], ['to', 'To'], ['mMin', 'Lead ≥'], ['mMax', 'Lead ≤']]) if (state[k] !== '') act.push(`<button class="chip inc" data-k="${k}" title="Remove">${t} ${esc(state[k])} ×</button>`);
+  $('active').innerHTML = act.join('');
+  $('playAll').disabled = !current.length;
+  $('rows').innerHTML = current.length ? current.slice(0, 1500).map((p, i) => `<tr data-mark="${esc(p.markId)}" class="${p.markId === nowMark ? 'now' : ''}">
+    <td><input type="checkbox" data-sel="${i}" ${selected.has(p.markId) ? 'checked' : ''} aria-label="Select this play"></td>
+    <td><button class="play" data-i="${i}" aria-label="Play this clip">▶</button>${myList.includes(p.markId) ? ' <span class="us" title="In your playlist">★</span>' : ''}</td>
+    <td>${esc(gameName(p.ts))}</td><td>${qName(p.period)}</td><td>${mmss(p.videoStartMs)}</td><td>${p.scoreTxt}</td>
+    <td class="${p.side === 'us' ? 'us' : ''}">${p.side === 'us' ? 'EHS' : 'OPP'}</td>
+    <td>${p.jersey ? '#' + esc(p.jersey) + ' ' : ''}${esc(p.player)}</td><td class="${p.result || ''}">${esc(p.label)}</td>
+    <td>${esc(p.assist)}</td><td>${esc(ZONES[p.zone] || '')}</td><td class="tags">${(p.shotType || []).map(pretty).join(', ')}</td></tr>`).join('')
+    : `<tr><td colspan="12" class="empty">No plays match these filters.</td></tr>`;
+  drawSel();
+}
+
+function clipOf(p) {
+  const g = games[p.ts];
+  return [p.eventId, p.videoStartMs, p.videoEndMs,
+    `${p.label} – ${p.player || (p.side === 'us' ? 'EHS' : 'Opp')} – ${qName(p.period)}`,
+    `${gameName(p.ts)}${g?.score ? ' (' + g.score + ')' : ''} · ${p.scoreTxt}`];
+}
+function openInHudl(list, title) {
+  const payload = { title, teamId: TEAM_ID, clips: list.slice(0, MAX_CLIPS).map(clipOf) };
+  window.open('https://www.hudl.com/home#hudlpf=' + encodeURIComponent(JSON.stringify(payload)), '_blank', 'noopener');
+}
+const describe = () => [...$('active').querySelectorAll('.chip')].map(c => c.textContent.replace(/ ×$/, '')).join(' · ') || 'All plays';
+
+$('rows').onclick = e => {
+  const i = e.target.dataset?.i, si = e.target.dataset?.sel;
+  if (i != null) { setMode('results'); playList([current[i]], 0); }
+  if (si != null) { const id = current[si].markId; e.target.checked ? selected.add(id) : selected.delete(id); drawSel(); }
+};
+$('openAll').onclick = () => openInHudl(current, describe());
+$('reset').onclick = () => { state = { sel: {}, from: '', to: '', mMin: '', mMax: '', q: {} }; buildSidebar(); update(); };
+$('copy').onclick = async () => { await navigator.clipboard.writeText(location.href); $('copy').textContent = 'Copied ✓'; setTimeout(() => $('copy').textContent = 'Copy search link', 1500); };
+
+// ---- On-site player ----
+// Video streams from Hudl's own CDN (unsigned HLS). Each play becomes its own clip by building an HLS
+// playlist from just the 4-second segments that cover it; a playlist of plays is the same thing with
+// every clip's segments back to back, so it plays (and downloads) as one continuous video.
+let videos = {}, queue = [], qi = -1, nowMark = null, mode = 'results', rate = 1, hls = null, stitch = null;
+let angle = localStorage.getItem('pf-angle') || 'Tactical', quality = +(localStorage.getItem('pf-q') || 720);
+let myList = JSON.parse(localStorage.getItem('pf-list-' + SEASON) || '[]');
+const selected = new Set();
+const V = $('video'), canMSE = () => window.Hls && Hls.isSupported();
+const saveList = () => { localStorage.setItem('pf-list-' + SEASON, JSON.stringify(myList)); $('plN').textContent = myList.length; };
+const clipTitle = p => `${p.label} – ${p.jersey ? '#' + p.jersey + ' ' : ''}${p.player || (p.side === 'us' ? 'EHS' : 'Opponent')}`;
+const clipSub = p => `${gameName(p.ts)} · ${qName(p.period)} · ${p.scoreTxt}`;
+function drawSel() {
+  $('selN').textContent = selected.size; $('addSel').disabled = !selected.size;
+  const all = current.length && current.every(p => selected.has(p.markId));
+  $('selAll').checked = !!all; $('selAll').indeterminate = !all && current.some(p => selected.has(p.markId));
+}
+$('selAll').onchange = e => { current.forEach(p => e.target.checked ? selected.add(p.markId) : selected.delete(p.markId)); update(); };
+$('addSel').onclick = () => { current.filter(p => selected.has(p.markId)).forEach(p => myList.includes(p.markId) || myList.push(p.markId)); selected.clear(); saveList(); update(); setMode('playlist'); $('player').classList.add('show'); };
+
+const streamOf = p => { const s = videos[p.eventId] || []; return s.find(x => x.name === angle) || s[0]; };
+const cache = {};
+// Segment list of one camera angle at the chosen quality: [{t0, dur, url}], t0 = seconds into the game film.
+function segments(base) {
+  return cache[base + quality] ||= (async () => {
+    const master = base + 'video.ondemand.m3u8', mt = await (await fetch(master)).text();
+    const vars = [...mt.matchAll(/RESOLUTION=\d+x(\d+)[^\n]*\n([^\n]+)/g)].map(m => ({ h: +m[1], url: new URL(m[2].trim(), master).href })).sort((x, y) => x.h - y.h);
+    if (!vars.length) throw new Error('no video variants');
+    const v = vars.filter(x => x.h <= quality).pop() || vars[0];
+    const pt = await (await fetch(v.url)).text(), out = []; let t = 0;
+    for (const m of pt.matchAll(/#EXTINF:([\d.]+)[^\n]*\n([^\n#]+)/g)) { out.push({ t0: t, dur: +m[1], url: new URL(m[2].trim(), v.url).href }); t += +m[1]; }
+    return out;
+  })().catch(e => { delete cache[base + quality]; throw e; });
+}
+// Clips for a list of plays: the segments covering each, where it sits in the stitched video, and the lead-in to skip.
+async function buildStitch(list) {
+  const clips = []; let off = 0;
+  for (const p of list) {
+    const st = streamOf(p); if (!st) continue;
+    const a = p.videoStartMs / 1000, b = p.videoEndMs / 1000;
+    const segs = (await segments(st.base)).filter(g => g.t0 < b && g.t0 + g.dur > a);
+    if (!segs.length) continue;
+    const total = segs.reduce((n, g) => n + g.dur, 0);
+    clips.push({ p, segs, off, pad: a - segs[0].t0, len: b - a, total }); off += total;
+  }
+  const td = Math.ceil(Math.max(4, ...clips.flatMap(c => c.segs.map(g => g.dur))));
+  const m3u8 = ['#EXTM3U', '#EXT-X-VERSION:3', `#EXT-X-TARGETDURATION:${td}`, '#EXT-X-MEDIA-SEQUENCE:0', '#EXT-X-PLAYLIST-TYPE:VOD',
+    ...clips.flatMap((c, i) => [...(i ? ['#EXT-X-DISCONTINUITY'] : []), ...c.segs.flatMap(g => [`#EXTINF:${g.dur.toFixed(3)},`, g.url])]), '#EXT-X-ENDLIST'].join('\n');
+  return { clips, m3u8, skipped: list.length - clips.length };
+}
+async function playList(list, i) {
+  $('player').classList.add('show');
+  $('nowTitle').textContent = 'Loading…'; $('nowSub').textContent = '';
+  if (!canMSE()) return playNative(list[i]); // old Safari: seek inside the full film
+  try { stitch = await buildStitch(list); } catch (e) { $('nowSub').textContent = 'Could not load video: ' + e.message; return; }
+  if (!stitch.clips.length) { $('nowTitle').textContent = 'No video for these plays yet'; $('nowSub').textContent = 're-run the scraper to save video links'; return; }
+  const c = stitch.clips.find(c => c.p === list[i]) || stitch.clips[0];
+  hls?.destroy(); hls = new Hls({ startPosition: c.off + c.pad, maxBufferLength: 20 });
+  hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) $('nowSub').textContent = 'Video error: ' + d.details; });
+  hls.loadSource(URL.createObjectURL(new Blob([stitch.m3u8], { type: 'application/vnd.apple.mpegurl' })));
+  hls.attachMedia(V); V.playbackRate = rate; V.play().catch(() => {});
+  showClip(stitch.clips.indexOf(c));
+  $('player').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function playNative(p) {
+  const st = p && streamOf(p); if (!st) { $('nowTitle').textContent = 'No video for this play yet'; return; }
+  stitch = null; V.src = st.base + 'video.ondemand.m3u8';
+  V.addEventListener('loadedmetadata', () => { V.currentTime = p.videoStartMs / 1000; V.play().catch(() => {}); }, { once: true });
+  qi = queue.indexOf(p); nowMark = p.markId; $('nowTitle').textContent = clipTitle(p); $('nowSub').textContent = clipSub(p) + ' · full film (this browser cannot cut clips)';
+}
+function showClip(ci) {
+  const c = stitch.clips[ci]; if (!c) return;
+  qi = queue.indexOf(c.p); nowMark = c.p.markId;
+  $('nowTitle').textContent = `${clipTitle(c.p)}`;
+  $('nowSub').textContent = `${clipSub(c.p)}${stitch.clips.length > 1 ? ` · clip ${ci + 1} of ${stitch.clips.length}` : ''}${stitch.skipped ? ` · ${stitch.skipped} without video` : ''}`;
+  const s = videos[c.p.eventId] || [], on = streamOf(c.p)?.name;
+  $('angles').innerHTML = s.length > 1 ? s.map(x => `<button data-a="${esc(x.name)}" class="${x.name === on ? 'on' : ''}">${esc(x.name)}</button>`).join('') : '';
+  document.querySelectorAll('#quals button').forEach(b => b.classList.toggle('on', +b.dataset.h === quality));
+  document.querySelectorAll('#rows tr').forEach(tr => tr.classList.toggle('now', tr.dataset.mark === nowMark));
+  drawQueue();
+}
+const clipAt = t => stitch.clips.findIndex(c => t >= c.off - 0.05 && t < c.off + c.total);
+let curClip = -1;
+V.addEventListener('timeupdate', () => {
+  if (!stitch) return;
+  const t = V.currentTime, ci = clipAt(t), c = stitch.clips[ci]; if (!c) return;
+  if (ci !== curClip) { curClip = ci; showClip(ci); }
+  if (t < c.off + c.pad - 0.3 && t > c.off + 0.2) return; // user scrubbed into the lead-in on purpose
+  if (t >= c.off + c.pad + c.len) { // trim the tail: jump to the next clip's real start, or stop
+    const n = stitch.clips[ci + 1];
+    if (n) V.currentTime = n.off + n.pad; else if (!V.paused) V.pause();
+  }
+});
+const seekClip = d => { if (!stitch) return; const n = stitch.clips[Math.max(0, Math.min(stitch.clips.length - 1, (curClip < 0 ? 0 : curClip) + d))]; V.currentTime = n.off + n.pad; V.play().catch(() => {}); };
+$('prev').onclick = () => seekClip(-1);
+$('next').onclick = () => seekClip(1);
+
+async function download(list, name) {
+  const btns = [$('dlNow'), $('plDl')].filter(Boolean); btns.forEach(b => b.disabled = true);
+  try {
+    const st = await buildStitch(list), urls = st.clips.flatMap(c => c.segs.map(g => g.url)), parts = [];
+    for (let i = 0; i < urls.length; i++) {
+      $('nowSub').textContent = `Downloading ${i + 1}/${urls.length} pieces…`;
+      const r = await fetch(urls[i]); if (!r.ok) throw new Error('HTTP ' + r.status);
+      parts.push(await r.arrayBuffer());
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(parts, { type: 'video/mp2t' }));
+    a.download = name.replace(/[^\w\- ]+/g, '').trim().slice(0, 80) + '.ts'; a.click();
+    $('nowSub').textContent = `Saved ${st.clips.length} clip${st.clips.length === 1 ? '' : 's'} (${(parts.reduce((n, b) => n + b.byteLength, 0) / 1e6).toFixed(1)} MB)`;
+  } catch (e) { $('nowSub').textContent = 'Download failed: ' + e.message; }
+  btns.forEach(b => b.disabled = false);
+}
+$('dlNow').onclick = () => stitch && download(stitch.clips.map(c => c.p), stitch.clips.length > 1 ? (mode === 'playlist' ? 'EHS playlist' : 'EHS plays') : clipTitle(stitch.clips[0].p));
+
+function setMode(m) {
+  mode = m;
+  const marks = new Map(plays.map(p => [p.markId, p]));
+  queue = m === 'playlist' ? myList.map(id => marks.get(id)).filter(Boolean) : current;
+  qi = queue.findIndex(p => p.markId === nowMark);
+  document.querySelectorAll('#qMode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  drawQueue();
+}
+function drawQueue() {
+  $('qTitle').textContent = `${queue.length} clip${queue.length === 1 ? '' : 's'}`;
+  const pl = mode === 'playlist';
+  $('queue').innerHTML = queue.slice(0, 1500).map((p, i) => `<li data-q="${i}" class="${p.markId === nowMark ? 'now' : ''}"><span class="n">${i + 1}</span>
+    <span class="t" title="${esc(clipSub(p))}">${esc(clipTitle(p))}<br><span class="hint">${esc(clipSub(p))}</span></span>
+    ${pl ? `<button class="x" data-mv="${i},-1" aria-label="Move up">↑</button><button class="x" data-mv="${i},1" aria-label="Move down">↓</button><button class="x" data-rm="${esc(p.markId)}" aria-label="Remove from playlist">✕</button>` : ''}</li>`).join('')
+    || `<li class="hint">${pl ? 'Your playlist is empty. Tick plays and press ★ Add selected.' : 'No clips.'}</li>`;
+  $('qfoot').innerHTML = pl && queue.length ? `<button class="btn" id="plPlay">▶ Play all</button><button class="btn ghost" id="plDl">⬇ Download</button>
+    <button class="btn ghost" id="plShare">Copy link</button><button class="btn ghost" id="plHudl">Open in Hudl</button><button class="btn ghost" id="plClear">Clear</button>`
+    : !pl && queue.length ? `<button class="btn" id="resPlay">▶ Play all ${queue.length} as one video</button>` : '';
+  $('queue').querySelector('.now')?.scrollIntoView({ block: 'nearest' });
+}
+$('queue').onclick = e => {
+  const rm = e.target.closest('[data-rm]'), mv = e.target.closest('[data-mv]');
+  if (rm) { myList = myList.filter(x => x !== rm.dataset.rm); saveList(); setMode('playlist'); update(); return; }
+  if (mv) { const [i, d] = mv.dataset.mv.split(',').map(Number), j = i + d; if (j < 0 || j >= myList.length) return;
+    const ids = queue.map(p => p.markId); [ids[i], ids[j]] = [ids[j], ids[i]]; myList = ids; saveList(); setMode('playlist'); return; }
+  const li = e.target.closest('[data-q]'); if (!li) return;
+  const i = +li.dataset.q;
+  // Inside the stitched video already playing this list: just seek. Otherwise play the clip on its own.
+  const ci = stitch && stitch.clips.findIndex(c => c.p === queue[i]);
+  if (stitch && ci >= 0 && stitch.clips.length > 1) { V.currentTime = stitch.clips[ci].off + stitch.clips[ci].pad; V.play().catch(() => {}); }
+  else playList([queue[i]], 0);
+};
+$('qfoot').onclick = async e => {
+  const id = e.target.id;
+  if (id === 'plPlay' || id === 'resPlay') playList(queue, 0);
+  if (id === 'plDl') download(queue, 'EHS playlist');
+  if (id === 'plHudl') openInHudl(queue, 'My playlist');
+  if (id === 'plClear') { myList = []; saveList(); setMode('playlist'); update(); }
+  if (id === 'plShare') { await navigator.clipboard.writeText(location.href.split('#')[0] + '#pl=' + myList.join(',')); e.target.textContent = 'Copied ✓'; }
+};
+$('qMode').onclick = e => { const m = e.target.dataset?.m; if (m) setMode(m); };
+const rebuild = () => { if (!stitch) return; const list = stitch.clips.map(c => c.p), c = stitch.clips[curClip], into = c ? V.currentTime - c.off - c.pad : 0;
+  const i = c ? list.indexOf(c.p) : 0; curClip = -1;
+  playList(list, i).then(() => { const n = stitch?.clips[i]; if (n && into > 0) V.currentTime = n.off + n.pad + into; }); };
+$('angles').onclick = e => { const a = e.target.dataset?.a; if (!a) return; angle = a; localStorage.setItem('pf-angle', a); rebuild(); };
+$('quals').onclick = e => { const h = e.target.dataset?.h; if (!h) return; quality = +h; localStorage.setItem('pf-q', h); rebuild(); };
+$('speeds').onclick = e => { const r = e.target.dataset?.r; if (!r) return; rate = +r; V.playbackRate = rate; document.querySelectorAll('#speeds button').forEach(b => b.classList.toggle('on', b === e.target)); };
+$('closePlayer').onclick = () => { V.pause(); $('player').classList.remove('show'); };
+$('playAll').onclick = () => { setMode('results'); playList(current, 0); };
+$('playList').onclick = () => { setMode('playlist'); $('player').classList.add('show'); };
+
+function start(byGame, gameLogs, source, vids) {
+  games = gameLogs || {}; plays = prepare(byGame); videos = vids || {};
+  const shared = location.hash.match(/^#pl=([0-9a-f,]+)$/); // a shared playlist link
+  if (shared) { shared[1].split(',').forEach(id => myList.includes(id) || myList.push(id)); saveList(); history.replaceState(null, '', location.pathname + location.search); }
+  saveList();
+  $('fallback').style.display = 'none';
+  read(); buildSidebar(); update();
+  if (shared) { setMode('playlist'); $('player').classList.add('show'); }
+  $('status').textContent = `${plays.length} plays · ${Object.keys(byGame || {}).length} games · ${source}`;
+}
+$('files').onchange = async e => {
+  let p = null, t = null, v = null;
+  for (const f of e.target.files) { const j = JSON.parse(await f.text()); const first = Object.values(j)[0];
+    if (j.gameLogs) t = j; else if (Array.isArray(first) && first[0]?.base) v = j; else p = j; }
+  if (p) start(p, t?.gameLogs, 'local files', v);
+};
+(async () => {
+  try {
+    const [p, g, v] = await Promise.all([
+      fetch(`${DB}/plays/${SEASON}.json`).then(r => r.json()),
+      fetch(`${DB}/teams/${SEASON}/gameLogs.json`).then(r => r.json()),
+      fetch(`${DB}/videos/${SEASON}.json`).then(r => r.json()).catch(() => null),
+    ]);
+    if (!p) throw new Error('no plays');
+    start(p, g, 'live', v);
+  } catch {
+    $('status').textContent = 'No plays in the database yet';
+    $('fallback').style.display = 'block';
+  }
+})();
+</script>
+</body>
+</html>

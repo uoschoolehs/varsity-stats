@@ -1,0 +1,6 @@
+# Never commit your Hudl login or network logs
+scraper/hudl-cookie.txt
+*.har
+hars*
+scraper/hudl-out/
+*.log
