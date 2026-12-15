@@ -5,6 +5,7 @@ Data lives in Firebase. Video streams straight from Hudl's servers, so nothing i
 
 ## Setup (one time, Windows laptop)
 
+0. Turn on the site: on GitHub, go to repo **Settings → Pages → Build and deployment**, set Source to **Deploy from a branch** and pick **main** / **(root)**, then Save.
 1. Install Node.js LTS from nodejs.org.
 2. Clone or download this repo, e.g. to `C:\Users\<you>\varsity-stats`.
 3. Get your Hudl cookie: in Zen, open hudl.com (logged in), press F12, go to Network, reload the page, click any `www.hudl.com` request, go to Request Headers, then right-click **Cookie** and copy the value.
