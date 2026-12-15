@@ -8,7 +8,7 @@
   :root {
     --ink:#050b18; --panel:#0f1a2e; --panel-2:#16233b; --panel-3:#1e2d4a;
     --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.18);
-    --text:#ECEDEF; --muted:#8f9bb0; --gold:#e2b74a; --gold-tint:rgba(226,183,74,.16); --gold-grad:linear-gradient(135deg,#e2b74a 0%,#d4a73a 100%);
+    --text:#ECEDEF; --muted:#8f9bb0; --gold:#e2b74a; --gold-hi:#f4d27a; --gold-tint:rgba(226,183,74,.16); --gold-grad:linear-gradient(135deg,#f4d27a 0%,#e2b74a 45%,#c99a33 100%);
     --navy:#0C3970; --red:#ef6b6b; --green:#5bd18a; --ease:cubic-bezier(.2,.8,.2,1);
   }
   * { box-sizing:border-box; margin:0; padding:0; }
@@ -17,7 +17,7 @@
   ::-webkit-scrollbar { width:6px; height:6px; } ::-webkit-scrollbar-thumb { background:var(--line-strong); border-radius:3px; }
   header { display:flex; align-items:center; gap:16px; padding:14px 22px; border-bottom:1px solid var(--line); background:rgba(5,11,24,.6); backdrop-filter:blur(8px); position:sticky; top:0; z-index:10; }
   header a { color:var(--muted); text-decoration:none; font-size:13px; } header a:hover { color:var(--text); }
-  h1 { font-size:18px; letter-spacing:1px; font-weight:800; } h1 span { color:var(--gold); }
+  h1 { font-size:18px; letter-spacing:1px; font-weight:800; } h1 span { background:var(--gold-grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
   #status { margin-left:auto; color:var(--muted); font-size:12px; }
   .layout { display:grid; grid-template-columns:320px 1fr; gap:18px; padding:18px 22px; max-width:1600px; margin:0 auto; }
   @media (max-width:900px) { .layout { grid-template-columns:1fr; } }
@@ -51,9 +51,11 @@
   .stat b { display:block; font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; }
   .stat span { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:1px; }
   .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
-  .btn { background:var(--gold-grad); color:#050b18; border:0; border-radius:8px; padding:9px 16px; font-weight:700; cursor:pointer; font-size:13px; }
+  .btn { background:var(--gold-grad); background-size:150% 150%; color:#050b18; border:0; border-radius:8px; padding:9px 16px; font-weight:700; cursor:pointer; font-size:13px; box-shadow:0 2px 12px -4px rgba(226,183,74,.55), inset 0 1px 0 rgba(255,255,255,.35); transition:background-position .3s, box-shadow .2s, transform .1s; }
+  .btn:hover:not(:disabled) { background-position:100% 100%; box-shadow:0 4px 18px -4px rgba(226,183,74,.8), inset 0 1px 0 rgba(255,255,255,.35); } .btn:active:not(:disabled) { transform:translateY(1px); }
   .btn:disabled { opacity:.4; cursor:default; }
-  .btn.ghost { background:transparent; color:var(--text); border:1px solid var(--line-strong); font-weight:500; }
+  .btn.ghost { background:transparent; color:var(--text); border:1px solid var(--line-strong); font-weight:500; box-shadow:none; }
+  .btn.ghost:hover:not(:disabled) { border-color:var(--gold); color:var(--gold-hi); background:var(--gold-tint); }
   #active { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px; }
   #active .chip { font-size:11px; }
   .tablewrap { background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:auto; max-height:calc(100vh - 290px); }
@@ -63,12 +65,13 @@
   tbody tr:hover td { background:var(--panel-2); }
   td.tags { color:var(--muted); font-size:12px; white-space:normal; min-width:230px; }
   .us { color:var(--gold); font-weight:600; } .make { color:var(--green); } .miss { color:var(--red); }
-  .play, .add { width:30px; height:26px; border-radius:7px; border:0; background:var(--gold-grad); color:#050b18; cursor:pointer; font-size:11px; }
+  .play, .add { width:30px; height:26px; border-radius:7px; border:0; background:var(--gold-grad); color:#050b18; cursor:pointer; font-size:11px; box-shadow:inset 0 1px 0 rgba(255,255,255,.35); } .play:hover { filter:brightness(1.12); }
   .add { background:var(--panel-3); color:var(--text); margin-left:4px; } .add.on { background:var(--gold-tint); color:var(--gold); }
   tr.now td { background:rgba(226,183,74,.08); }
   .player { display:none; grid-template-columns:minmax(0,1fr) 300px; gap:12px; margin-bottom:14px; }
   .player.show { display:grid; } @media (max-width:1200px) { .player { grid-template-columns:1fr; } }
-  .stage { background:#000; border-radius:12px; overflow:hidden; border:1px solid var(--line); }
+  .stage { background:#000; border-radius:12px; overflow:hidden; border:1px solid var(--line); align-self:start; }
+  input[type=checkbox] { accent-color:var(--gold); width:15px; height:15px; cursor:pointer; }
   .stage video { width:100%; display:block; aspect-ratio:16/9; background:#000; }
   .pbar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; padding:8px 10px; background:var(--panel); }
   .pbar .title { font-weight:600; margin-right:auto; font-size:13px; } .pbar .sub { color:var(--muted); font-size:12px; }
@@ -129,23 +132,19 @@
       <button class="btn" id="playAll" disabled>▶ Play results</button>
       <button class="btn ghost" id="addSel" disabled>★ Add selected (<span id="selN">0</span>)</button>
       <button class="btn ghost" id="playList">My playlist (<span id="plN">0</span>)</button>
-      <button class="btn ghost" id="openAll" disabled>Open in Hudl</button>
       <button class="btn ghost" id="copy">Copy search link</button>
       <button class="btn ghost" id="reset">Clear filters</button>
-      <span class="hint" id="count"></span>
     </div>
     <div id="active"></div>
     <div class="tablewrap"><table>
       <thead><tr><th><input type="checkbox" id="selAll" aria-label="Select all results"></th><th></th><th>Game</th><th>Q</th><th title="Time in the game video">Video</th><th>Score</th><th>Team</th><th>Player</th><th>Play</th><th>Assist</th><th>Zone</th><th>Tags</th></tr></thead>
       <tbody id="rows"></tbody></table></div>
-    <p class="foot">Click a chip once to include it, again to exclude it, a third time to clear it. ▶ plays one clip. Tick plays (or the header box for all results) and press ★ Add selected to build a playlist, which plays as one continuous video and can be downloaded (.ts, opens in VLC or the Windows Movies app). Playlists are saved in this browser. "Open in Hudl" needs the Hudl Play Finder helper userscript.</p>
+    <p class="foot">Click a chip once to include it, again to exclude it, a third time to clear it. ▶ plays one clip. Tick plays (or the header box for all results) and press ★ Add selected to build a playlist, which plays as one continuous video and can be downloaded as an MP4. Playlists are saved in this browser.</p>
   </main>
 </div>
 <script>
 const DB = 'https://ehs-jv-stats-default-rtdb.firebaseio.com';
 const SEASON = new URLSearchParams(location.search).get('season') || 'ehs-2026-27';
-const TEAM_ID = '70786';
-const MAX_CLIPS = 150; // shortcut: Hudl's per-playlist limit is unknown (47 tested fine); raise if it holds up
 const SHOW = 10;       // chips shown per list before "show more"
 document.getElementById('back').href = 'index.html?season=' + SEASON;
 
@@ -317,8 +316,6 @@ function update() {
     [`${fgm}/${shots.length}`, 'FG · ' + pct(fgm, shots.length)], [`${t3.filter(p => p.result === 'make').length}/${t3.length}`, '3PT · ' + pct(t3.filter(p => p.result === 'make').length, t3.length)],
     [`${ft.filter(p => p.result === 'make').length}/${ft.length}`, 'FT · ' + pct(ft.filter(p => p.result === 'make').length, ft.length)],
     [new Set(current.map(p => p.ts)).size, 'Games']].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
-  $('count').textContent = current.length > MAX_CLIPS ? `Hudl gets the first ${MAX_CLIPS} clips` : '';
-  $('openAll').disabled = !current.length;
   const act = [];
   for (const [key, title, , fmt] of LISTS) for (const [v, s] of Object.entries(state.sel[key] || {}))
     act.push(`<button class="chip ${s === 1 ? 'inc' : 'exc'}" data-k="${key}" data-v="${esc(v)}" title="Remove">${esc(title)}: ${esc(fmt ? fmt(isNaN(v) ? v : +v) : v)} ×</button>`);
@@ -336,24 +333,11 @@ function update() {
   drawSel();
 }
 
-function clipOf(p) {
-  const g = games[p.ts];
-  return [p.eventId, p.videoStartMs, p.videoEndMs,
-    `${p.label} – ${p.player || (p.side === 'us' ? 'EHS' : 'Opp')} – ${qName(p.period)}`,
-    `${gameName(p.ts)}${g?.score ? ' (' + g.score + ')' : ''} · ${p.scoreTxt}`];
-}
-function openInHudl(list, title) {
-  const payload = { title, teamId: TEAM_ID, clips: list.slice(0, MAX_CLIPS).map(clipOf) };
-  window.open('https://www.hudl.com/home#hudlpf=' + encodeURIComponent(JSON.stringify(payload)), '_blank', 'noopener');
-}
-const describe = () => [...$('active').querySelectorAll('.chip')].map(c => c.textContent.replace(/ ×$/, '')).join(' · ') || 'All plays';
-
 $('rows').onclick = e => {
   const i = e.target.dataset?.i, si = e.target.dataset?.sel;
   if (i != null) { setMode('results'); playList([current[i]], 0); }
   if (si != null) { const id = current[si].markId; e.target.checked ? selected.add(id) : selected.delete(id); drawSel(); }
 };
-$('openAll').onclick = () => openInHudl(current, describe());
 $('reset').onclick = () => { state = { sel: {}, from: '', to: '', mMin: '', mMax: '', q: {} }; buildSidebar(); update(); };
 $('copy').onclick = async () => { await navigator.clipboard.writeText(location.href); $('copy').textContent = 'Copied ✓'; setTimeout(() => $('copy').textContent = 'Copy search link', 1500); };
 
@@ -439,34 +423,59 @@ function showClip(ci) {
   drawQueue();
 }
 const clipAt = t => stitch.clips.findIndex(c => t >= c.off - 0.05 && t < c.off + c.total);
-let curClip = -1;
+let curClip = -1, lastT = 0;
 V.addEventListener('timeupdate', () => {
   if (!stitch) return;
-  const t = V.currentTime, ci = clipAt(t), c = stitch.clips[ci]; if (!c) return;
+  const t = V.currentTime, prev = lastT; lastT = t;
+  const ci = clipAt(t), c = stitch.clips[ci]; if (!c) return;
   if (ci !== curClip) { curClip = ci; showClip(ci); }
-  if (t < c.off + c.pad - 0.3 && t > c.off + 0.2) return; // user scrubbed into the lead-in on purpose
-  if (t >= c.off + c.pad + c.len) { // trim the tail: jump to the next clip's real start, or stop
-    const n = stitch.clips[ci + 1];
-    if (n) V.currentTime = n.off + n.pad; else if (!V.paused) V.pause();
-  }
+  // Skip the dead time between clips, but only when playback runs across a clip's end (not after a scrub),
+  // and never stop early on the last clip: the video just plays out its final few frames.
+  const end = c.off + c.pad + c.len, n = stitch.clips[ci + 1];
+  if (n && !V.paused && prev < end && t >= end && t - prev < 1) V.currentTime = n.off + n.pad;
 });
+V.addEventListener('seeking', () => { lastT = V.currentTime; });
 const seekClip = d => { if (!stitch) return; const n = stitch.clips[Math.max(0, Math.min(stitch.clips.length - 1, (curClip < 0 ? 0 : curClip) + d))]; V.currentTime = n.off + n.pad; V.play().catch(() => {}); };
 $('prev').onclick = () => seekClip(-1);
 $('next').onclick = () => seekClip(1);
 
+// Converter: ffmpeg.wasm, hosted in vendor/ (it has to be same-origin). Loaded on first download only (~31 MB, then cached).
+let ffP = null;
+const ffmpeg = () => ffP ||= (async () => {
+  const { FFmpeg } = await import('./vendor/ffmpeg/index.js');
+  const ff = new FFmpeg();
+  await ff.load({ coreURL: new URL('vendor/core/ffmpeg-core.js', location.href).href, wasmURL: new URL('vendor/core/ffmpeg-core.wasm', location.href).href });
+  return ff;
+})().catch(e => { ffP = null; throw e; });
 async function download(list, name) {
   const btns = [$('dlNow'), $('plDl')].filter(Boolean); btns.forEach(b => b.disabled = true);
+  const say = t => { $('nowSub').textContent = t; };
   try {
-    const st = await buildStitch(list), urls = st.clips.flatMap(c => c.segs.map(g => g.url)), parts = [];
-    for (let i = 0; i < urls.length; i++) {
-      $('nowSub').textContent = `Downloading ${i + 1}/${urls.length} pieces…`;
-      const r = await fetch(urls[i]); if (!r.ok) throw new Error('HTTP ' + r.status);
-      parts.push(await r.arrayBuffer());
+    const st = await buildStitch(list), total = st.clips.reduce((n, c) => n + c.segs.length, 0), clips = [];
+    let done = 0;
+    for (const c of st.clips) {
+      const parts = [];
+      for (const g of c.segs) { say(`Downloading ${++done}/${total} pieces…`); const r = await fetch(g.url); if (!r.ok) throw new Error('HTTP ' + r.status); parts.push(new Uint8Array(await r.arrayBuffer())); }
+      clips.push(new Uint8Array(await new Blob(parts).arrayBuffer()));
     }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(parts, { type: 'video/mp2t' }));
-    a.download = name.replace(/[^\w\- ]+/g, '').trim().slice(0, 80) + '.ts'; a.click();
-    $('nowSub').textContent = `Saved ${st.clips.length} clip${st.clips.length === 1 ? '' : 's'} (${(parts.reduce((n, b) => n + b.byteLength, 0) / 1e6).toFixed(1)} MB)`;
-  } catch (e) { $('nowSub').textContent = 'Download failed: ' + e.message; }
+    let blob, ext = 'mp4';
+    try {
+      say('Loading converter…'); const ff = await ffmpeg(); say('Making MP4…');
+      // The concat demuxer restarts each clip's timestamps where the last one ended, so the file is exactly as long as the clips.
+      for (let i = 0; i < clips.length; i++) await ff.writeFile(`c${i}.ts`, clips[i]);
+      await ff.writeFile('list.txt', clips.map((_, i) => `file 'c${i}.ts'`).join('\n'));
+      const code = await ff.exec(['-f', 'concat', '-safe', '0', '-i', 'list.txt', '-c', 'copy', '-bsf:a', 'aac_adtstoasc', '-movflags', '+faststart', 'out.mp4']);
+      if (code !== 0) throw new Error('ffmpeg exit ' + code);
+      blob = new Blob([await ff.readFile('out.mp4')], { type: 'video/mp4' });
+      for (let i = 0; i < clips.length; i++) await ff.deleteFile(`c${i}.ts`);
+      await ff.deleteFile('list.txt'); await ff.deleteFile('out.mp4');
+    } catch (e) { // converter unavailable: fall back to the raw stream (plays in VLC; length may read wrong)
+      console.warn('MP4 conversion failed', e); blob = new Blob(clips, { type: 'video/mp2t' }); ext = 'ts';
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = name.replace(/[^\w\- ]+/g, '').trim().slice(0, 80) + '.' + ext; a.click();
+    say(`Saved ${st.clips.length} clip${st.clips.length === 1 ? '' : 's'} as ${ext.toUpperCase()} (${(blob.size / 1e6).toFixed(1)} MB)`);
+  } catch (e) { say('Download failed: ' + e.message); }
   btns.forEach(b => b.disabled = false);
 }
 $('dlNow').onclick = () => stitch && download(stitch.clips.map(c => c.p), stitch.clips.length > 1 ? (mode === 'playlist' ? 'EHS playlist' : 'EHS plays') : clipTitle(stitch.clips[0].p));
@@ -487,7 +496,7 @@ function drawQueue() {
     ${pl ? `<button class="x" data-mv="${i},-1" aria-label="Move up">↑</button><button class="x" data-mv="${i},1" aria-label="Move down">↓</button><button class="x" data-rm="${esc(p.markId)}" aria-label="Remove from playlist">✕</button>` : ''}</li>`).join('')
     || `<li class="hint">${pl ? 'Your playlist is empty. Tick plays and press ★ Add selected.' : 'No clips.'}</li>`;
   $('qfoot').innerHTML = pl && queue.length ? `<button class="btn" id="plPlay">▶ Play all</button><button class="btn ghost" id="plDl">⬇ Download</button>
-    <button class="btn ghost" id="plShare">Copy link</button><button class="btn ghost" id="plHudl">Open in Hudl</button><button class="btn ghost" id="plClear">Clear</button>`
+    <button class="btn ghost" id="plShare">Copy link</button><button class="btn ghost" id="plClear">Clear</button>`
     : !pl && queue.length ? `<button class="btn" id="resPlay">▶ Play all ${queue.length} as one video</button>` : '';
   $('queue').querySelector('.now')?.scrollIntoView({ block: 'nearest' });
 }
@@ -507,7 +516,6 @@ $('qfoot').onclick = async e => {
   const id = e.target.id;
   if (id === 'plPlay' || id === 'resPlay') playList(queue, 0);
   if (id === 'plDl') download(queue, 'EHS playlist');
-  if (id === 'plHudl') openInHudl(queue, 'My playlist');
   if (id === 'plClear') { myList = []; saveList(); setMode('playlist'); update(); }
   if (id === 'plShare') { await navigator.clipboard.writeText(location.href.split('#')[0] + '#pl=' + myList.join(',')); e.target.textContent = 'Copied ✓'; }
 };

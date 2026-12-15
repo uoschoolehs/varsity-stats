@@ -1,37 +1,19 @@
-# EHS Varsity Stats
+# Essex Hornets Basketball Stats
 
-Site: https://uoschoolehs.github.io/varsity-stats/ (stats) and `plays.html` (Play Search + video).
-Data lives in Firebase. Video streams straight from Hudl's servers, so nothing is hosted here.
+Season stats and a searchable play-by-play with video for Essex High School boys' basketball.
 
-## Setup (one time, Windows laptop)
+**Site:** https://uoschoolehs.github.io/varsity-stats/
 
-0. Turn on the site: on GitHub, go to repo **Settings → Pages → Build and deployment**, set Source to **Deploy from a branch** and pick **main** / **(root)**, then Save.
-1. Install Node.js LTS from nodejs.org.
-2. Clone or download this repo, e.g. to `C:\Users\<you>\varsity-stats`.
-3. Get your Hudl cookie: in Zen, open hudl.com (logged in), press F12, go to Network, reload the page, click any `www.hudl.com` request, go to Request Headers, then right-click **Cookie** and copy the value.
-4. Paste it into a new file: `scraper\hudl-cookie.txt` (one line). It's git-ignored, so never commit it.
-5. Test it: open PowerShell in `scraper\` and run `powershell -ExecutionPolicy Bypass -File update.ps1`. Then check that `scraper\update.log` ends with `Done: ...`.
-6. To make it run in the background every time you log in, run this once in PowerShell (fix the path if yours differs):
-   ```
-   schtasks /Create /TN "EHS Stats Update" /SC ONLOGON /DELAY 0002:00 /RL LIMITED /TR "powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File C:\Users\<you>\varsity-stats\scraper\update.ps1"
-   ```
-   To remove it: `schtasks /Delete /TN "EHS Stats Update" /F`
+## What's here
 
-## Every ~12 days
+- **Stats** (`index.html`): season averages and totals, standard and advanced, game logs, opponents, stat leaders. Use the season picker to switch years.
+- **Play Search** (`plays.html`): filter every tagged play by game, quarter, player, assister, who's on the floor, play type, result, court zone, shot tags, possession type, second-chance/transition, score margin, and more.
+  - ▶ plays a single play's clip.
+  - Tick plays (or the header box for all results), then **★ Add selected** to build a playlist. Playlists play as one continuous video, can be reordered, shared with **Copy link**, and downloaded as an MP4.
+  - Camera angle, quality and speed controls are under the video.
 
-The Hudl cookie expires. When `update.log` shows `302/401/HTML ... cookie`, repeat steps 3 and 4.
+Playlists are saved in your browser. The first download loads a ~31 MB converter, and later downloads are quick.
 
-## Optional: "Open in Hudl" button
+## Data
 
-Install Violentmonkey in Zen, then open
-https://raw.githubusercontent.com/uoschoolehs/varsity-stats/main/userscript/hudl-playfinder.user.js and click Install.
-
-## Updating the site
-
-Edit `index.html` or `plays.html`, then commit and push. GitHub Pages redeploys in about a minute.
-
-## Notes
-
-- Play Search needs the scraper to have run at least once with the current version (it uploads `plays/` and `videos/`).
-- Playlists are saved per browser (localStorage). Use **Copy link** to move one to another device.
-- Downloads are `.ts` files. They play in VLC and the Windows Movies & TV app.
+Stats and play-by-play come from the team's Hudl tagging and are updated automatically. Video streams from Hudl.
