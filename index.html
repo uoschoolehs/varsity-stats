@@ -198,6 +198,10 @@
       transition: border-color 0.3s;
     }
 
+    .team-filter { color: #e2e8f0; font-weight: 600; font-size: 14px; padding: 0 14px; cursor: pointer; }
+    .team-filter option { background: #0f172a; }
+    th[title] { cursor: help; }
+
     .btn-group:hover {
       border-color: rgba(226, 183, 74, 0.3);
     }
@@ -1383,6 +1387,8 @@
           <button class="btn active" data-side="us">EHS</button>
           <button class="btn" data-side="opp">Opponents</button>
         </div>
+
+        <select class="btn-group team-filter" id="oppTeamSelect" aria-label="Opponent team" style="display: none;"></select>
         
         <div class="game-selector-wrapper" id="gameSelector" style="display: none;">
           <div class="custom-select" id="customGameSelect">
@@ -1523,23 +1529,9 @@
 
         <div class="help-section">
           <div class="help-section-title">Stat Abbreviations</div>
+          <div class="help-section-content" style="margin-bottom: 8px;">Tip: hover over any column header to see its full name.</div>
           <div class="help-section-content">
-            <div class="glossary-term"><span class="glossary-abbr">GP</span><span class="glossary-def">Games Played</span></div>
-            <div class="glossary-term"><span class="glossary-abbr">GS</span><span class="glossary-def">Games Started</span></div>
-            <div class="glossary-term"><span class="glossary-abbr">PTS</span><span class="glossary-def">Points</span></div>
-            <div class="glossary-term"><span class="glossary-abbr">REB</span><span class="glossary-def">Rebounds</span></div>
-            <div class="glossary-term"><span class="glossary-abbr">AST</span><span class="glossary-def">Assists</span></div>
-            <div class="glossary-term"><span class="glossary-abbr">STL</span><span class="glossary-def">Steals</span></div>
-            <div class="glossary-term"><span class="glossary-abbr">BLK</span><span class="glossary-def">Blocks</span></div>
-            <div class="glossary-term"><span class="glossary-abbr">PF</span><span class="glossary-def">Personal Fouls</span></div>
-            <div class="glossary-term"><span class="glossary-abbr">TO</span><span class="glossary-def">Turnovers</span></div>
-            <div class="glossary-term"><span class="glossary-abbr">FG%</span><span class="glossary-def">Field Goal Percentage</span></div>
-            <div class="glossary-term"><span class="glossary-abbr">3PT%</span><span class="glossary-def">Three-Point Percentage</span></div>
-            <div class="glossary-term"><span class="glossary-abbr">FT%</span><span class="glossary-def">Free Throw Percentage</span></div>
-            <div class="glossary-term"><span class="glossary-abbr">eFG%</span><span class="glossary-def">Effective Field Goal %</span></div>
-            <div class="glossary-term"><span class="glossary-abbr">TS%</span><span class="glossary-def">True Shooting %</span></div>
-            <div class="glossary-term"><span class="glossary-abbr">AST/TO</span><span class="glossary-def">Assist to Turnover Ratio</span></div>
-            <div class="glossary-term"><span class="glossary-abbr">GmSc</span><span class="glossary-def">GameScore</span></div>
+            <div id="glossaryList"></div>
           </div>
         </div>
 
@@ -1574,6 +1566,7 @@
     let hasHudl = false;
     let currentSide = 'us';
     let opponentSeasonStats = null;
+    let oppTeam = 'all'; // opponent filter: 'all' or a team name from gameLogs[].opponent
 
     let currentData = null;
     let currentView = 'season';
@@ -1604,6 +1597,32 @@
       scrimmageTotals: ['Player', 'GP', 'GS', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'PF', 'TO', 'FG', '3PT', 'FT'],
       gameLog: ['Player', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'PF', 'TO', 'FG', '3PT', 'FT', 'GmSc']
     };
+
+    // Full names for every abbreviation the site shows: column-header tooltips and the ? glossary.
+    const STAT_NAMES = {
+      GP: 'Games Played', GS: 'Games Started', MIN: 'Minutes Played', MPG: 'Minutes Per Game',
+      PTS: 'Points', PPG: 'Points Per Game', REB: 'Rebounds', RPG: 'Rebounds Per Game',
+      OREB: 'Offensive Rebounds', DREB: 'Defensive Rebounds', AST: 'Assists', APG: 'Assists Per Game',
+      STL: 'Steals', SPG: 'Steals Per Game', BLK: 'Blocks', BPG: 'Blocks Per Game',
+      PF: 'Personal Fouls', TO: 'Turnovers',
+      FG: 'Field Goals (made-attempted)', '3PT': '3-Pointers (made-attempted)', '2PT': '2-Pointers (made-attempted)', FT: 'Free Throws (made-attempted)',
+      'FG%': 'Field Goal Percentage', '3PT%': '3-Point Percentage', '2PT%': '2-Point Percentage', 'FT%': 'Free Throw Percentage',
+      'eFG%': 'Effective Field Goal % (FG% with 3-pointers counted as 1.5 shots made)',
+      'TS%': 'True Shooting % (scoring efficiency including 3s and free throws)',
+      'AST/TO': 'Assist to Turnover Ratio', GmSc: 'GameScore (one-number summary of a game, see above)',
+      VPS: 'Value Point System: (PTS + REB + 2×(AST+CHG+STL+BLK)) ÷ (missed FT + 2×(missed FG + fouls + TO))',
+      DEFL: 'Deflections (tipped passes or dribbles)', CHG: 'Charges Taken', PM: 'Plus/Minus (team point difference while on the court)',
+      TP: 'Transition Points (scored within 8 seconds of a defensive rebound or turnover)', PoT: 'Points off Turnovers',
+      SCP: 'Second Chance Points (scored after an offensive rebound)', PiP: 'Points in the Paint',
+      POSS: 'Possessions', PPP: 'Points Per Possession', 'TO%': 'Turnover Rate (turnovers per possession)',
+      'OREB%': 'Offensive Rebound % (share of available offensive rebounds grabbed)', 'DREB%': 'Defensive Rebound % (share of available defensive rebounds grabbed)',
+      FTF: 'Free Throw Factor (free throw attempts per field goal attempt)',
+      SLOB: 'Sideline Out-of-Bounds plays (scored/total, points)', BLOB: 'Baseline Out-of-Bounds plays (scored/total, points)',
+      Team: "Opponent's school"
+    };
+    document.getElementById('glossaryList').innerHTML = Object.entries(STAT_NAMES).filter(([k]) => k !== 'Team')
+      .map(([k, v]) => `<div class="glossary-term"><span class="glossary-abbr">${k}</span><span class="glossary-def">${v}</span></div>`).join('');
+    const statTitle = k => STAT_NAMES[k] ? ` title="${STAT_NAMES[k]}"` : '';
 
     const LEADER_CATEGORIES = ['PTS', 'REB', 'AST', 'STL', 'BLK', 'FG%', '3PT%', 'FT%', 'eFG%', 'TS%', 'AST/TO', 'TO'];
 
@@ -1939,7 +1958,7 @@
       const excluded = ['PF'];
 
       columns.forEach(col => {
-        if (col === 'Player' || col === 'GP' || col === 'GS') return;
+        if (col === 'Player' || col === 'Team' || col === 'GP' || col === 'GS') return;
         if (excluded.includes(col)) return;
 
         const isLowerBetter = lowerIsBetter.includes(col);
@@ -2186,7 +2205,7 @@
               teamRebTo: data.teamRebTo || null,
               teamStats: data.teamStats || null,
               opponentPlayers: Object.entries(data.opponentPlayers || {}).map(([name, st]) => ({
-                Player: st.jersey ? `${name}, #${st.jersey}` : name, ...st })),
+                Player: st.jersey ? `${name}, #${st.jersey}` : name, ...st, Team: data.opponent || 'Unknown' })),
               players: playersArray
             };
           })
@@ -2210,6 +2229,7 @@
         calculateScrimmageStats();
         calculateRegularSeasonStats();
         calculateOpponentSeasonStats();
+        fillOppTeamSelect();
       } catch (error) {
         console.error('Failed to load game logs:', error);
         gameLogs = [];
@@ -2330,10 +2350,10 @@
     }
 
     function accumulateStats(totals, player, index = 0) {
-      const name = player.Player;
+      const name = player.Team ? `${player.Player}\u0000${player.Team}` : player.Player;
       if (!totals[name]) {
         totals[name] = {
-          Player: name, GP: 0, GS: 0, PTS: 0, REB: 0, AST: 0, STL: 0, BLK: 0, PF: 0, TO: 0,
+          Player: player.Player, Team: player.Team, GP: 0, GS: 0, PTS: 0, REB: 0, AST: 0, STL: 0, BLK: 0, PF: 0, TO: 0,
           FGMade: 0, FGAtt: 0, '3PTMade': 0, '3PTAtt': 0, FTMade: 0, FTAtt: 0, '2PTMade': 0, '2PTAtt': 0,
           ...Object.fromEntries(HUDL_KEYS.map(k => [k, 0]))
         };
@@ -2383,11 +2403,18 @@
     const splitMA = v => String(v || '0-0').split('-').map(x => parseInt(x) || 0);
 
     function calculateOpponentSeasonStats() {
-      const games = gameLogs.filter(g => !g.scrimmage && g.opponentPlayers?.length);
+      const games = gameLogs.filter(g => !g.scrimmage && g.opponentPlayers?.length && (oppTeam === 'all' || (g.opponent || 'Unknown') === oppTeam));
       if (!games.length) { opponentSeasonStats = null; return; }
       const totals = {};
       games.forEach(g => g.opponentPlayers.forEach(p => accumulateStats(totals, p, 99)));
       opponentSeasonStats = processStats(totals);
+    }
+
+    function fillOppTeamSelect() {
+      const teams = [...new Set(gameLogs.filter(g => !g.scrimmage && g.opponentPlayers?.length).map(g => g.opponent || 'Unknown'))].sort();
+      const sel = document.getElementById('oppTeamSelect');
+      sel.innerHTML = '<option value="all">All Teams</option>' + teams.map(t => `<option>${t}</option>`).join('');
+      sel.value = oppTeam;
     }
 
     // Team row straight from Hudl's team totals (includes team-only rebounds/turnovers).
@@ -2427,7 +2454,7 @@
       };
       const rows = [line(us, opp, 'EHS'), line(opp, us, 'Opponents')];
       const cols = Object.keys(rows[0]);
-      let html = `<h3 class="section-title">Team ${withTeam.length > 1 ? 'season' : 'game'} breakdown</h3><table><thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>`;
+      let html = `<h3 class="section-title">Team ${withTeam.length > 1 ? 'season' : 'game'} breakdown</h3><table><thead><tr>${cols.map(c => `<th${statTitle(c)}>${c}</th>`).join('')}</tr></thead><tbody>`;
       html += rows.map(r => `<tr>${cols.map(c => `<td>${r[c] ?? 0}</td>`).join('')}</tr>`).join('') + '</tbody></table>';
       // Points by period
       const periods = [...new Set(withTeam.flatMap(g => Object.keys(g.teamStats.us.byPeriod || {})))].sort();
@@ -2452,6 +2479,7 @@
 
         return {
           Player: p.Player,
+          Team: p.Team,
           GP: p.GP,
           PTS: (p.PTS / p.GP).toFixed(1),
           REB: (p.REB / p.GP).toFixed(1),
@@ -2475,6 +2503,7 @@
 
       const totals = Object.values(playerTotals).map(p => ({
         Player: p.Player,
+        Team: p.Team,
         GP: p.GP,
         GS: p.GS,
         PTS: p.PTS,
@@ -2756,6 +2785,7 @@
       
       scoreContainer.style.display = 'none';
       leadersSection.style.display = 'none';
+      document.getElementById('oppTeamSelect').style.display = hasHudl && currentView === 'season' && currentSide === 'opp' ? 'block' : 'none';
       document.getElementById('teamPanel').style.display = 'none';
       statsContainer.style.display = 'block';
 
@@ -2897,6 +2927,8 @@
         selectedColumnOrder = hasHudl ? HUDL_COLUMNS.advanced : COLUMN_ORDER.advanced;
       }
 
+      // All-teams opponent view: say which school each player is from.
+      if (sourceStats === opponentSeasonStats && oppTeam === 'all') selectedColumnOrder = ['Player', 'Team', ...selectedColumnOrder.slice(1)];
       stats = sortByJerseyNumber(stats);
       originalOrder = [...stats];
       setupTableSorting(stats, selectedColumnOrder);
@@ -2908,7 +2940,7 @@
       columns.forEach(col => sortState[col] = 'none');
       
       const thead = document.getElementById('tableHeader');
-      thead.innerHTML = `<tr>${columns.map(col => `<th data-column="${col}">${col}</th>`).join('')}</tr>`;
+      thead.innerHTML = `<tr>${columns.map(col => `<th data-column="${col}"${statTitle(col)}>${col}</th>`).join('')}</tr>`;
 
       thead.querySelectorAll('th').forEach(th => {
         th.addEventListener('click', () => {
@@ -3093,7 +3125,7 @@
 
       statsGrid.innerHTML = displayStats.map(stat => `
         <div class="stat-card">
-          <div class="stat-label">${stat.label}</div>
+          <div class="stat-label"${statTitle(stat.label)}>${stat.label}</div>
           <div class="stat-value">${stat.value}</div>
         </div>
       `).join('');
@@ -3146,6 +3178,12 @@
         `;
       }).join('');
     }
+
+    document.getElementById('oppTeamSelect').addEventListener('change', e => {
+      oppTeam = e.target.value;
+      calculateOpponentSeasonStats();
+      renderTable();
+    });
 
     document.querySelectorAll('.btn').forEach(btn => {
       btn.addEventListener('click', () => {
